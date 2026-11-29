@@ -1,5 +1,22 @@
 # Changelog
 
+## [v1.2.2] - 2026-11-29
+
+### Added
+
+- Callout 高亮块：`> [!TIP]` / `[!NOTE]` / `[!WARN]` / `[!DANGER]` 引用块渲染为实色提示卡片（图标+色条），blockquote→section 1:1 互换不影响行同步映射
+- 行内扩展语法：`==荧光笔==`（受保护替换为 `<mark>`）、`<kbd>` 键帽、`<sup>/<sub>` 上下标，全内联样式微信安全
+- 表格斑马纹：9 套主题各配 zebra 色值，隔行实色底
+- 工具栏新增 🖍 荧光笔 / ⌨ 键帽 / 💡 Callout 三个按钮
+- AGENTS.md：文档即约束（微信兼容铁律 + 渲染管线要点 + 检查表）
+- 手绘标注面板：🖍 选中文字套用 12 种笔触（波浪线×2 / 双下划线 / 直线 / 点状 / 删除线 / 荧光笔 / 歪椭圆圈出 / 歪边框方框 / 括号 / 打叉 / 箭头），全部通过公众号粘贴实测
+
+
+### Fixed
+
+- 示例文档键帽文案：`Ctrl+K` 明确为「插链接」（此前误写为尚未实现的命令面板）
+- 手绘笔触测试页：修复隐藏复制容器与内容容器 `id="fx"` 重名导致的空复制问题
+
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),

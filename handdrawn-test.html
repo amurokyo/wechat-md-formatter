@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>手绘笔触 · 微信粘贴存活测试</title>
+<style>
+  body {
+    margin: 0; padding: 24px 16px 64px; background: #f7f8fa;
+    font-family: -apple-system-font,BlinkMacSystemFont,Helvetica Neue,PingFang SC,Hiragino Sans GB,Microsoft YaHei UI,Microsoft YaHei,Arial,sans-serif;
+    color: #3a3f47;
+  }
+  .page { max-width: 680px; margin: 0 auto; }
+  .bar {
+    position: sticky; top: 0; z-index: 10; display: flex; gap: 10px; align-items: center;
+    background: #0a1220; color: #67e8f9; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px;
+  }
+  .bar b { letter-spacing: 1px; }
+  .bar button {
+    margin-left: auto; appearance: none; border: none; cursor: pointer;
+    background: linear-gradient(135deg,#0e7490,#06b6d4); color: #fff;
+    font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 8px;
+  }
+  .bar button.done { background: linear-gradient(135deg,#047857,#10b981); }
+  .note { font-size: 12.5px; color: #647d95; line-height: 1.8; margin: 0 0 16px; }
+  .card {
+    position: relative; background: #fff; border: 1px solid #dce6ee; border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 14px;
+  }
+  .card::before, .card::after {
+    content: ""; position: absolute; width: 12px; height: 12px; border-color: #22d3ee; border-style: solid;
+  }
+  .card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; border-radius: 12px 0 0 0; }
+  .card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; border-radius: 0 0 12px 0; }
+  .tag { display: inline-block; font-size: 11px; color: #6b8299; letter-spacing: 1px; margin-bottom: 8px; }
+  .tag b { color: #0e7490; font-size: 13px; margin-right: 8px; }
+  .risk { float: right; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+  .risk.low { background: #e7f8ef; color: #0a8a4a; }
+  .risk.mid { background: #fff6dd; color: #9a6d00; }
+  .risk.high { background: #fdeaea; color: #b42318; }
+  .demo { font-size: 16px; line-height: 2; }
+  #fx { position: fixed; left: -9999px; top: 0; opacity: 0; }
+  #toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #0a1220; color: #67e8f9;
+    padding: 10px 22px; border-radius: 10px; font-size: 13px; opacity: 0; transition: all .25s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bar">
+    <b>手绘笔触 · 微信粘贴存活测试</b>
+    <button id="btnCopy">⚡ 复制全部测试项</button>
+  </div>
+  <p class="note">点上方按钮后，到公众号后台粘贴，逐条对照：存活→记录 ✓；丢失→记录 ✗。写文章时只保留活着的。<br>
+  「风险」标注的是存活把握：绿=高（纯常规属性）、黄=大概率（个别属性未实测）、红=参考（预期会变样或降级）。</p>
+
+  <div id="fxHolder"></div>
+  <div id="toast"></div>
+
+  <div class="page" id="fx">
+
+    <div class="card">
+      <span class="tag"><b>1 波浪线（简写）</b></span><span class="risk mid">需真机验证</span>
+      <div class="demo">这是一段 <span style="text-decoration: underline wavy #D83931;">包含波浪线重点</span> 的文字。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>2 波浪线（分写）</b></span><span class="risk mid">需真机验证</span>
+      <div class="demo">text-decoration-style: <span style="text-decoration: underline; text-decoration-style: wavy; text-decoration-color: #245BDB;">分写波浪线变体</span> 两种写法总有一种能活。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>3 双下划线</b></span><span class="risk low">把握大</span>
+      <div class="demo">合同关键条款用 <span style="border-bottom: 3px double #B42318;">双下划线强调</span> 更醒目。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>4 直线（实线下划线）</b></span><span class="risk low">把握大</span>
+      <div class="demo">普通 <span style="border-bottom: 2px solid #0e7490;">实线下划线</span> 是最稳的手绘替代。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>5 点状下划线</b></span><span class="risk low">把握大</span>
+      <div class="demo">虚线与 <span style="border-bottom: 1px dotted #B42318;">点状下划线</span> 风格更轻。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>6 删除线（手绘感配色）</b></span><span class="risk low">把握大</span>
+      <div class="demo">旧方案 <span style="text-decoration: line-through; color: #9aa5b1;">已废弃内容</span> 用灰色弱化。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>7 荧光笔（实色+歪圆角）</b></span><span class="risk mid">需真机验证</span>
+      <div class="demo">这一句里有 <span style="background-color: #fff176; padding: 1px 5px; border-radius: 12px 4px 10px 5px;">荧光笔划过的重点</span> 要划出来。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>8 手绘圈出（歪椭圆）</b></span><span class="risk high">预期降级</span>
+      <div class="demo">这个 <span style="border: 2px solid #D83931; border-radius: 50% 45% 55% 48% / 55% 48% 52% 45%; padding: 2px 10px;">歪椭圆圈出</span> 是圈出的 CSS 替代。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>9 手绘方框（歪边框）</b></span><span class="risk mid">需真机验证</span>
+      <div class="demo">给 <span style="border: 2px solid #0a8a4a; border-radius: 4px 14px 6px 12px / 12px 6px 14px 4px; padding: 2px 8px; display: inline-block;">方框重点</span> 加个不规矩的框。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>10 手绘括号（左右边框）</b></span><span class="risk mid">需真机验证</span>
+      <div class="demo">括起 <span style="border-left: 2px solid #0e7490; border-right: 2px solid #0e7490; padding: 1px 8px;">一段备注文字</span> 的替代写法。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>11 打叉（字符降级）</b></span><span class="risk high">降级方案</span>
+      <div class="demo">错误选项 <span style="color: #b42318; font-weight: 700;">✗</span> 用字符标记 <span style="text-decoration: line-through; color: #b42318;">错误方案</span>。</div>
+    </div>
+
+    <div class="card">
+      <span class="tag"><b>12 箭头（字符降级）</b></span><span class="risk high">降级方案</span>
+      <div class="demo">流程指向 <span style="color: #0a8a4a; font-weight: 700;">→</span> 下一步 <span style="color: #b45309; font-weight: 700;">↘</span> 结果区域。</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+async function copyRich() {
+  const src = document.getElementById('fx');
+  const html = '<section style="font-family:-apple-system-font,BlinkMacSystemFont,Helvetica Neue,PingFang SC,Microsoft YaHei,Arial,sans-serif;font-size:15px;line-height:1.9;color:#3a3f47;max-width:100%;">' + src.innerHTML + '</section>';
+  const plain = src.innerText;
+  const btn = document.getElementById('btnCopy');
+  const flash = m => { btn.textContent = m; btn.classList.add('done'); setTimeout(() => { btn.textContent = '⚡ 复制全部测试项'; btn.classList.remove('done'); }, 1800); };
+  try {
+    if (!(navigator.clipboard && window.ClipboardItem)) throw new Error('no api');
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], { type: 'text/html' }),
+      'text/plain': new Blob([plain], { type: 'text/plain' })
+    })]);
+    toast('✅ 已复制，去公众号后台粘贴');
+    flash('✓ 已复制');
+  } catch (e) {
+    const holder = document.createElement('div');
+    holder.contentEditable = 'true';
+    holder.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    holder.innerHTML = html;
+    document.body.appendChild(holder);
+    const r = document.createRange(); r.selectNodeContents(holder);
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    const ok = document.execCommand('copy');
+    sel.removeAllRanges(); holder.remove();
+    toast(ok ? '✅ 已复制（兼容模式）' : '❌ 复制失败，请手动全选卡片复制');
+    if (ok) flash('✓ 已复制');
+  }
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+document.getElementById('btnCopy').addEventListener('click', copyRich);
+</script>
+</body>
+</html>

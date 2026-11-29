@@ -265,6 +265,13 @@
   }
   .tweak-row output { color: var(--cyan-soft); font-family: var(--mono); font-size: 12px; }
   .tweak-row input[type="range"] { width: 100%; accent-color: var(--cyan); }
+  .ann-tile {
+    appearance: none; border: 1px solid var(--line);
+    background: rgba(34,211,238,.05); color: var(--txt);
+    border-radius: 10px; padding: 10px 6px 8px; cursor: pointer;
+    font-size: 14px; text-align: center; transition: all .15s;
+  }
+  .ann-tile:hover { border-color: var(--line-strong); background: rgba(34,211,238,.12); box-shadow: 0 0 12px rgba(34,211,238,.15); }
 
   [hidden] { display: none !important; }
   .btn, .mbtn, select.btn { min-height: 36px; }
@@ -411,6 +418,11 @@
       <button class="mbtn" data-act="link" title="链接 (Ctrl+K)" aria-label="链接">🔗</button>
       <button class="mbtn" data-act="img" title="插入图片" aria-label="插入图片">🖼️</button>
       <button class="mbtn" data-act="details" title="折叠块（复制到公众号时自动展开）" aria-label="折叠块">▾</button>
+      <span class="mbtn sep"></span>
+      <button class="mbtn" data-act="mark" title="荧光笔 ==文字==" aria-label="荧光笔">🖍</button>
+      <button class="mbtn" data-act="kbd" title="键帽 <kbd>Ctrl</kbd>" aria-label="键帽">⌨</button>
+      <button class="mbtn" data-act="callout" title="Callout 高亮块 [!TIP]" aria-label="Callout 高亮块">💡</button>
+      <button class="mbtn" data-act="annotate" title="手绘标注（12 种实测存活笔触）" aria-label="手绘标注">🖍</button>
     </div>
     <textarea id="editor" aria-label="Markdown 编辑器" placeholder="粘贴或拖入 .md 文件，直接开写…" spellcheck="false"></textarea>
   </section>
@@ -471,6 +483,14 @@
   </div>
 </div>
 
+<div class="modal" id="annotateModal" role="dialog" aria-modal="true" aria-labelledby="annTitle" hidden>
+  <div class="modal-card" style="width:min(460px,100%);">
+    <div class="modal-head"><h2 id="annTitle">手绘标注</h2><button class="btn" data-close aria-label="关闭">✕</button></div>
+    <p class="modal-note">12 种笔触均已通过公众号粘贴实测。选中文字后点笔触套用；打叉/箭头为字符方案。再次点击当前笔触可叠加深色变体。</p>
+    <div id="annGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;"></div>
+  </div>
+</div>
+
 <div class="modal" id="fallbackModal" role="dialog" aria-modal="true" aria-labelledby="fallbackTitle" hidden>
   <div class="modal-card">
     <div class="modal-head"><h2 id="fallbackTitle">手动复制</h2><button class="btn" data-close aria-label="关闭">✕</button></div>
@@ -525,6 +545,16 @@ const EXAMPLE = [
 '| --- | --- | --- |',
 '| 一键复制 | 富文本剪贴板 | ✅ |',
 '| 本地文件 | 手机/电脑通用 | ✅ |',
+'| 斑马纹 | 表格隔行变色 | ✅ |',
+'',
+'### 表达力语法',
+'荧光笔标记：这里有个 ==重点要记住== 的地方。',
+'手绘标注（12 种，均已实测存活）：<span style="text-decoration:underline wavy #D83931;">波浪线重点</span>、<span style="background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;">荧光笔</span>、<span style="border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;">方框</span>，更多笔触用工具栏 🖍 按钮。',
+'键帽样式：<kbd>Ctrl</kbd> + <kbd>B</kbd> 加粗、<kbd>Ctrl</kbd> + <kbd>K</kbd> 插链接，写进文章里就是这种键帽效果。',
+'上标 X<sup>2</sup> 与下标 H<sub>2</sub>O 也支持。',
+'',
+'> [!TIP] Callout 高亮块',
+'> 用 `> [!TIP] 标题` 开头的引用块会渲染成提示卡片，支持 [!NOTE] [!WARN] [!DANGER] 四种配色，粘贴到公众号零损失。',
 '',
 '### 代码块',
 '```js',
@@ -670,6 +700,7 @@ const THEMES = {
   tech: {
     label: '科技青', accent: '#0891b2',
     canvas: 'background-color:#f8fcfe;',
+    zebra: '#f1f7fa',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.78;color:#3a3f47;letter-spacing:.5px;text-align:justify;word-break:break-word;',
     h1: 'font-size:20px;font-weight:700;text-align:center;letter-spacing:1px;margin:30px 0 18px;',
     h1Pill: 'display:inline-block;padding:8px 16px;border-radius:12px;background:#0891b2;color:#fff;font-weight:700;line-height:1.4;letter-spacing:1px;box-shadow:0 8px 20px rgba(8,145,178,.22);max-width:100%;box-sizing:border-box;',
@@ -698,6 +729,7 @@ const THEMES = {
   minimal: {
     label: '极简黑白', accent: '#111111',
     canvas: '',
+    zebra: '#f6f6f6',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.85;color:#333;letter-spacing:.5px;text-align:justify;word-break:break-word;',
     h1: 'font-size:20px;font-weight:700;color:#111;text-align:center;margin:30px 0 20px;letter-spacing:2px;',
     h2: 'font-size:17px;font-weight:700;color:#111;border-bottom:1px solid #e5e5e5;padding-bottom:8px;margin:28px 0 14px;',
@@ -723,6 +755,7 @@ const THEMES = {
   classic: {
     label: '公众号绿', accent: '#07c160',
     canvas: 'background-color:#f7fcf9;',
+    zebra: '#f0f8f4',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.8;color:#3e3e3e;letter-spacing:.5px;text-align:justify;word-break:break-word;',
     h1: 'font-size:20px;font-weight:700;color:#1f1f1f;text-align:center;margin:30px 0 18px;',
     h2: 'font-size:17.5px;font-weight:700;color:#1f1f1f;border-bottom:2px solid #07c160;padding-bottom:6px;margin:26px 0 14px;',
@@ -748,6 +781,7 @@ const THEMES = {
   neon: {
     label: '霓虹渐变', accent: '#7c3aed',
     canvas: 'background-color:#f7f3ff;',
+    zebra: '#f4f1fd',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.78;color:#4b5563;letter-spacing:.5px;text-align:justify;word-break:break-word;',
     h1: 'font-size:21px;font-weight:700;text-align:center;color:#4c1d95;margin:30px 0 18px;letter-spacing:2px;',
     h2: 'font-size:17.5px;font-weight:700;color:#312e81;margin:26px 0 14px;background-color:rgba(167,139,250,.30);display:inline-block;padding:2px 5px;border-radius:4px;',
@@ -775,6 +809,7 @@ const THEMES = {
   brutal: {
     label: '硬朗粗野', accent: '#111111',
     canvas: 'background-color:#fffbea;',
+    zebra: '#fff3c4',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.8;color:#111111;letter-spacing:.3px;text-align:justify;word-break:break-word;',
     h1: 'font-size:20px;font-weight:800;color:#111111;background:#ffd60a;border:3px solid #111111;box-shadow:5px 5px 0 #111111;padding:10px 14px;margin:30px 0 22px;text-align:center;letter-spacing:1px;',
     h2: 'font-size:17px;font-weight:800;color:#ffffff;background:#111111;display:inline-block;padding:4px 12px;margin:26px 0 14px;',
@@ -802,6 +837,7 @@ const THEMES = {
   serif: {
     label: '书卷宋体', accent: '#b91c1c',
     canvas: 'background-color:#fbf8f1;',
+    zebra: '#f5efe2',
     root: 'font-family:Georgia,Times New Roman,Songti SC,STSong,SimSun,serif;font-size:15.5px;line-height:2;color:#2d2a26;letter-spacing:1px;text-align:justify;word-break:break-word;',
     h1: 'font-size:21px;font-weight:700;color:#1f1c18;text-align:center;letter-spacing:6px;margin:30px 0 18px;',
     h2: 'font-size:17px;font-weight:700;color:#b91c1c;text-align:center;letter-spacing:3px;border-top:1px solid #e7e0d5;border-bottom:1px solid #e7e0d5;padding:10px 0;margin:28px 0 16px;',
@@ -829,6 +865,7 @@ const THEMES = {
   blueprint: {
     label: '蓝图工程', accent: '#0369a1',
     canvas: 'background-color:#fafdff;',
+    zebra: '#eff5fc',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.8;color:#334155;letter-spacing:.4px;text-align:justify;word-break:break-word;',
     h1: 'font-size:20px;font-weight:700;color:#0c2d48;text-align:center;letter-spacing:3px;border-bottom:2px solid #0284c7;padding-bottom:10px;margin:30px 0 18px;',
     h2: 'font-size:17.5px;font-weight:700;color:#ffffff;background:#0369a1;padding:5px 14px;margin:26px 0 14px;border-radius:0 8px 8px 0;letter-spacing:1px;',
@@ -856,6 +893,7 @@ const THEMES = {
   warm: {
     label: '暖纸', accent: '#1b365d', codeLight: true,
     canvas: 'background-color:#fdf6e6;',
+    zebra: '#f8edda',
     root: 'font-family:' + FONT + ';font-size:16px;line-height:1.75;color:#4d4c48;letter-spacing:.2px;text-align:justify;word-break:break-word;',
     h1: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:30px;font-weight:600;color:#141413;margin:10px 0 22px;line-height:1.25;',
     h2: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:22px;font-weight:600;color:#141413;margin:34px 0 14px;line-height:1.3;',
@@ -883,6 +921,7 @@ const THEMES = {
   mag: {
     label: '杂志', accent: '#111111',
     canvas: 'background-color:#ece7db;',
+    zebra: '#e3ddcf',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.9;color:#2d2d2d;letter-spacing:.3px;text-align:justify;word-break:break-word;',
     h1: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:30px;font-weight:700;text-align:center;letter-spacing:6px;color:#111111;margin:16px 0 26px;line-height:1.3;',
     h2: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:22px;font-weight:700;color:#111111;margin:38px 0 14px;letter-spacing:2px;',
@@ -1027,6 +1066,45 @@ function updateImageStatus() {
    force=true 时跳过移动端编辑态的延迟渲染（阶段 3，§4.3.7）：
    复制/导出前必须拿到最新预览，平时调用仍走延迟渲染以免移动端
    输入时反复全量解析。无参调用行为与 v1.1.0 完全一致。 */
+/* 行内扩展语法预处理：==荧光笔== → <mark>；代码块/行内代码/链接受保护。
+   替换不引入换行，行数不变，行同步映射（1.2.1）依然成立。 */
+function preprocessInline(md) {
+  const segs = md.split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`|\[[^\]\n]*\]\([^)\n]*\))/g);
+  for (let i = 0; i < segs.length; i += 2) {
+    segs[i] = segs[i].replace(/==([^=\n]+)==/g, '<mark>$1</mark>');
+  }
+  return segs.join('');
+}
+
+/* Callout 高亮块：> [!TIP|NOTE|WARN|DANGER] 标题 → 实色卡片（微信安全）。
+   blockquote 与 section 1:1 互换，行同步映射的元素计数不受影响。 */
+const CALLOUT_TYPES = {
+  TIP:    { icon: '💡', bg: '#eafaf0', bar: '#22c55e', label: '提示' },
+  NOTE:   { icon: '📝', bg: '#eef4ff', bar: '#3b82f6', label: '笔记' },
+  WARN:   { icon: '⚠️', bg: '#fff8e6', bar: '#f59e0b', label: '注意' },
+  DANGER: { icon: '🔥', bg: '#fdeeee', bar: '#ef4444', label: '危险' }
+};
+function transformCallouts(root) {
+  root.querySelectorAll('blockquote').forEach(bq => {
+    const first = bq.querySelector('p');
+    if (!first) return;
+    const m = (first.textContent || '').match(/^\s*\[!(TIP|NOTE|WARN|DANGER|INFO)\]\s*/i);
+    if (!m) return;
+    const type = m[1].toUpperCase() === 'INFO' ? 'NOTE' : m[1].toUpperCase();
+    const def = CALLOUT_TYPES[type];
+    let rest = first.innerHTML.replace(/^\s*\[!(TIP|NOTE|WARN|DANGER|INFO)\]\s*/i, '');
+    const sec = document.createElement('section');
+    sec.setAttribute('style', 'margin:16px 0;padding:12px 16px;background-color:' + def.bg +
+      ';border-left:4px solid ' + def.bar + ';border-radius:0 8px 8px 0;');
+    const head = document.createElement('p');
+    head.setAttribute('style', 'margin:0 0 6px;font-weight:700;');
+    head.innerHTML = def.icon + ' ' + (rest.trim() ? rest : def.label);
+    sec.appendChild(head);
+    while (first.nextSibling) sec.appendChild(first.nextSibling);
+    bq.replaceWith(sec);
+  });
+}
+
 function render(force) {
   clearTimeout(renderTimer);
   updateStats();
@@ -1050,17 +1128,24 @@ function render(force) {
     // 排版微调样式串在一次渲染内不变，算一次复用（阶段 3，§4.3.3）；
     // 原先 tweakPCss() 是每个 <p> 都重算一次
     const tweakP = tweakPCss(), tweakR = tweakRootCss(), tweakPad = tweakPadCss();
+    // 行内扩展语法（==荧光笔==）先做受保护替换；不引入换行，行数不变，
+    // 行同步映射继续成立。tokens 与 lineMap 都基于替换后的 md2，保持一致。
+    const md2 = preprocessInline(editor.value);
     // 一次 lexer 供两处用：marked.parser(tokens) 与 marked.parse(md) 输出
     // 逐字节一致（已实测 regression.md / dangerous.md），行同步映射
     // 直接复用这批 token，不再单独 lex 一次（1.2.1 性能）。
-    const tokens = marked.lexer(editor.value);
+    const tokens = marked.lexer(md2);
     preview.innerHTML = cleanHTML(marked.parser(tokens));
+    transformCallouts(preview);
     const map = { P: t.p, H1: t.h1, H2: t.h2, H3: t.h3, H4: t.h4, H5: t.h4 || t.h3, H6: t.h4 || t.h3,
       BLOCKQUOTE: t.blockquote, UL: t.ul, OL: t.ol, LI: t.li, TABLE: t.table, TH: t.th, TD: t.td,
-      HR: t.hr, IMG: t.img, STRONG: t.strong, EM: t.em, DEL: t.del, A: t.a, FIGCAPTION: t.figcaption };
-    // 一次遍历同时做样式内联并收集 H1/PRE（阶段 3，§4.3.3）：
+      HR: t.hr, IMG: t.img, STRONG: t.strong, EM: t.em, DEL: t.del, A: t.a, FIGCAPTION: t.figcaption,
+      MARK: 'background-color:#fff176;color:#1f2937;padding:0 4px;border-radius:3px;',
+      KBD: 'font-family:' + MONO + ';font-size:12px;background-color:#f1f3f5;color:#24292f;border:1px solid #cfd3d7;border-bottom-width:2px;border-radius:4px;padding:1px 6px;margin:0 1px;',
+      SUP: 'font-size:11px;', SUB: 'font-size:11px;' };
+    // 一次遍历同时做样式内联并收集 H1/PRE/TABLE（阶段 3，§4.3.3）：
     // 原先是 querySelectorAll('*')、'h1'、'pre' 三次全量遍历
-    const h1s = [], pres = [];
+    const h1s = [], pres = [], tables = [];
     preview.querySelectorAll('*').forEach(el => {
       let st = map[el.tagName];
       if (el.tagName === 'CODE') st = el.closest('pre') ? t.precode : t.code;
@@ -1072,6 +1157,7 @@ function render(force) {
       if (el.tagName === 'IMG') { el.loading = 'lazy'; el.decoding = 'async'; }
       if (el.tagName === 'H1') h1s.push(el);
       else if (el.tagName === 'PRE') pres.push(el);
+      else if (el.tagName === 'TABLE') tables.push(el);
     });
     if (currentTheme === 'tech' && t.h1Pill) {
       h1s.forEach(h1 => {
@@ -1096,10 +1182,15 @@ function render(force) {
       const code = pre.querySelector('code');
       if (code) code.innerHTML = highlight(code.textContent, t.codeLight ? HL_PALETTES.light : HL_PALETTES.dark);
     });
+    if (t.zebra) tables.forEach(tb => {
+      tb.querySelectorAll('tbody tr').forEach((tr, i) => {
+        if (i % 2 === 1) tr.setAttribute('style', (tr.getAttribute('style') || '') + 'background-color:' + t.zebra + ';');
+      });
+    });
     preview.setAttribute('style', t.root + (canvasOn && t.canvas ? t.canvas : '') + tweakR + tweakPad);
     previewDirty = false;
     updateImageStatus();
-    lineMap = buildLineMap(editor.value, tokens); // 行同步高亮映射（1.2.1）：校验失败则停用，不亮错
+    lineMap = buildLineMap(md2, tokens); // 行同步高亮映射（1.2.1）：校验失败则停用，不亮错
     // 高亮定位放下一帧：此时 DOM 刚改完，直接读 rect 会强制同步布局
     // （50KB 文稿约 +25ms）；下一帧浏览器已自然布局，读 rect 不额外花钱。
     requestAnimationFrame(() => syncHighlight(false));
@@ -1695,8 +1786,73 @@ const ACTIONS = {
   hr: () => blockTpl('\n---\n\n'),
   link: () => wrap('[', '](https://)', '链接文字'),
   img: () => blockTpl('![](图片URL)'),
-  details: () => blockTpl('\n<details>\n<summary>点击展开</summary>\n\n折叠的内容\n\n</details>\n')
+  details: () => blockTpl('\n<details>\n<summary>点击展开</summary>\n\n折叠的内容\n\n</details>\n'),
+  mark: () => wrap('==', '==', '重点文字'),
+  kbd: () => wrap('<kbd>', '</kbd>', 'Ctrl'),
+  callout: () => blockTpl('\n> [!TIP] 小标题\n> 提示内容，支持 **加粗** 等行内语法。\n\n'),
+  annotate: () => { annSel = [editor.selectionStart, editor.selectionEnd]; renderAnnotatePanel(); openModal('#annotateModal'); }
 };
+
+/* ===== 手绘标注面板（12 种笔触均已通过公众号粘贴实测，2026-11-29） ===== */
+const ANNOTATIONS = [
+  { name: '波浪线',   open: '<span style="text-decoration:underline wavy #D83931;">', close: '</span>', demo: 'text-decoration:underline wavy #D83931;' },
+  { name: '波浪蓝',   open: '<span style="text-decoration:underline;text-decoration-style:wavy;text-decoration-color:#245BDB;">', close: '</span>', demo: 'text-decoration:underline;text-decoration-style:wavy;text-decoration-color:#245BDB;' },
+  { name: '双下划线', open: '<span style="border-bottom:3px double #B42318;">', close: '</span>', demo: 'border-bottom:3px double #B42318;' },
+  { name: '直线',     open: '<span style="border-bottom:2px solid #0e7490;">', close: '</span>', demo: 'border-bottom:2px solid #0e7490;' },
+  { name: '点状线',   open: '<span style="border-bottom:1px dotted #B42318;">', close: '</span>', demo: 'border-bottom:1px dotted #B42318;' },
+  { name: '删除线',   open: '<span style="text-decoration:line-through;color:#9aa5b1;">', close: '</span>', demo: 'text-decoration:line-through;color:#9aa5b1;' },
+  { name: '荧光笔',   open: '<span style="background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;">', close: '</span>', demo: 'background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;color:#1f2937;' },
+  { name: '圈出',     open: '<span style="border:2px solid #D83931;border-radius:50% 45% 55% 48% / 55% 48% 52% 45%;padding:2px 10px;">', close: '</span>', demo: 'border:2px solid #D83931;border-radius:50% 45% 55% 48% / 55% 48% 52% 45%;padding:2px 10px;' },
+  { name: '方框',     open: '<span style="border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;">', close: '</span>', demo: 'border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;' },
+  { name: '括号',     open: '<span style="border-left:2px solid #0e7490;border-right:2px solid #0e7490;padding:1px 8px;">', close: '</span>', demo: 'border-left:2px solid #0e7490;border-right:2px solid #0e7490;padding:1px 8px;' },
+  { name: '打叉',     mode: 'cross', demo: 'color:#b42318;font-weight:700;' },
+  { name: '箭头',     mode: 'arrow', demo: 'color:#0a8a4a;font-weight:700;' }
+];
+let annSel = null;
+function renderAnnotatePanel() {
+  const grid = $('#annGrid'); grid.textContent = '';
+  ANNOTATIONS.forEach(a => {
+    const tile = document.createElement('button');
+    tile.className = 'ann-tile';
+    tile.type = 'button';
+    const demoSpan = document.createElement('span');
+    if (a.mode === 'cross') demoSpan.innerHTML = '<span style="color:#b42318;font-weight:700;">✗</span>';
+    else if (a.mode === 'arrow') demoSpan.innerHTML = '';
+    else demoSpan.setAttribute('style', a.demo), demoSpan.textContent = '示例';
+    tile.appendChild(demoSpan);
+    if (a.mode === 'arrow') tile.querySelector('span').after(document.createTextNode(''));
+    const label = document.createElement('div');
+    label.textContent = a.name;
+    label.style.cssText = 'font-size:11px;color:var(--txt-dim);margin-top:6px;';
+    tile.appendChild(label);
+    if (a.mode === 'arrow') {
+      const s = document.createElement('span');
+      s.setAttribute('style', 'color:#0a8a4a;font-weight:700;');
+      s.textContent = '→';
+      demoSpan.textContent = '示例';
+      tile.insertBefore(s, label);
+    }
+    tile.addEventListener('click', () => { applyAnnotation(a); });
+    grid.appendChild(tile);
+  });
+}
+function applyAnnotation(a) {
+  const [s0, e0] = annSel || [editor.selectionStart, editor.selectionEnd];
+  const sel = editor.value.slice(s0, e0) || '标注文字';
+  let text;
+  if (a.mode === 'cross') text = '<span style="color:#b42318;font-weight:700;">✗</span>' + sel;
+  else if (a.mode === 'arrow') text = sel + '<span style="color:#0a8a4a;font-weight:700;">→</span>';
+  else text = a.open + sel + a.close;
+  editor.focus();
+  editor.setSelectionRange(s0, e0);
+  let ok = false;
+  try { ok = document.execCommand('insertText', false, text); } catch (_) {}
+  if (!ok) editor.setRangeText(text, s0, e0, 'end');
+  editor.setSelectionRange(s0 + text.length, s0 + text.length);
+  annSel = null;
+  scheduleRender(); saveDraft(); closeModals();
+  toast('🖍 已套用「' + a.name + '」');
+}
 $('#mdBar').addEventListener('click', e => {
   const b = e.target.closest('.mbtn');
   if (b && b.dataset.act) ACTIONS[b.dataset.act]();

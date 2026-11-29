@@ -1,8 +1,8 @@
 {
-  "built_at_utc": "2026-11-21T23:53:27.464419+00:00",
-  "builder": "build.py (wechat-md-formatter 1.2.1)",
+  "built_at_utc": "2026-11-29T13:00:59.064237+00:00",
+  "builder": "build.py (wechat-md-formatter 1.2.2)",
   "source": {
-    "editor.src.html": "2f3206368e9f72a701439acd618261220818732392f84cfde48659e810a07aab",
+    "editor.src.html": "3b65ff7774db4453280e80e5158e54113db7e921a2b21392dea02d7cb54af9ee",
     "vendor/marked.min.js": "7d735063555a0cbb11163be4b665e11e8e988b9b14a9e98d559fc1e215599704",
     "vendor/purify.min.js": "046df62dcee9aa772245a96241826cf94d072d64f7fdace50a077f085a4e8022"
   },
@@ -12,8 +12,8 @@
   },
   "output": {
     "file": "index.html",
-    "bytes": 239630,
-    "sha256": "0a617b9eee91df316fb0c4f5f773432849680738d9a93fe016e7eebd00c1a3e0"
+    "bytes": 249833,
+    "sha256": "d4e25ba136dc45980a53d112c3566ffcbb606b23e9e5ddcee1711d58a8a7d3fd"
   },
   "checks": {
     "inputs_exist_nonempty": true,
