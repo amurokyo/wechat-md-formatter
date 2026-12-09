@@ -1,6 +1,6 @@
 {
-  "built_at_utc": "2026-12-09T13:17:58.347247+00:00",
-  "builder": "build.py (wechat-md-formatter 1.2.3)",
+  "built_at_utc": "2026-12-09T14:59:37.546167+00:00",
+  "builder": "build.py (wechat-md-formatter 1.0.0)",
   "source": {
     "editor.src.html": "ae1c0593fb73672b4f6496af88ca9b83a3bf3c7b30f3f79512414ebb21349398",
     "vendor/marked.min.js": "7d735063555a0cbb11163be4b665e11e8e988b9b14a9e98d559fc1e215599704",
