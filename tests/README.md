@@ -53,6 +53,19 @@ cd tests && npm install
 | `fixtures/perf-5k.md` / `perf-50k.md` / `perf-200k.md` / `perf-500k.md` | 性能测量文稿（与 stage0 同源，5KB / 50KB / 200KB / 500KB 近似体积；拷入 `tests/` 使测试自包含） |
 | `package.json` | 仅测试工具依赖 `playwright-core`（devDependencies） |
 
+## 测试钩子
+
+经典脚本顶层声明天然挂在 `window` 上，测试直接调用，无需额外暴露：
+
+- `unit.mjs`（node:vm 沙箱提取源码）：`PUNCT_MAP`、`fmtPlain`、`formatMarkdown`、`esc`、`safeBaseName`、`store`、`getHistory`、`snapshotCurrent`、`renderHistory`。
+- `smoke.mjs`（真实浏览器页内）：`formatMarkdown`、`normalizeForWechat`、`getWechatHTML`、`snapshotCurrent`、`render`；行同步高亮——映射正确、高亮不进复制 HTML、暗色下可见、空文档不高亮。
+- `storage-compat.mjs`：经 localStorage 读写验证新旧版本互通。
+- `perf.mjs`：四档文稿解析+渲染耗时测量（直接渲染/防抖输入两路）。
+- `preview-dirty.mjs`：移动端 previewDirty 三路强制刷新（切预览/复制/导出）与超大文稿提示。
+- `storage-prompts.mjs`：存储体积统计与容量提示、写入失败不报“已保存”与导出备份确认、图片 MIME/损坏/超限校验。
+
+任何新增的 `window` 钩子都必须只读、无副作用，不得改变用户可见行为。
+
 ## 已知事项
 
 - `fmtPlain` 标点分支缺陷（F-012，阶段 1 的 `KNOWN-FAIL` 探针）已在阶段 2
