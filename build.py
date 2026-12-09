@@ -85,7 +85,7 @@ REQUIRED = (
     'marked v12.0.2',
     'DOMPurify 3.4.17',
 )
-# v1.1.0 已移除 AI/CloudBase 功能（原有清单全部保留）
+# v1.1.0 已移除云端功能（原有清单全部保留）
 FORBIDDEN = (
     'btnAI',
     'aiGenerate',
@@ -293,7 +293,7 @@ def smoke_test(out: str) -> None:
             raise BuildError('缺少关键特征: ' + key)
     for key in FORBIDDEN:
         if key in out:
-            raise BuildError('发现应移除的 AI/CloudBase 特征: ' + key)
+            raise BuildError('发现应移除的云端特征: ' + key)
 
 
 def run_build(check_only: bool) -> dict:
@@ -312,7 +312,7 @@ def run_build(check_only: bool) -> dict:
     out_bytes = out.encode('utf-8')
     info = {
         'built_at_utc': datetime.now(timezone.utc).isoformat(),
-        'builder': 'build.py (wechat-md-formatter 1.2.3)',
+        'builder': 'build.py (wechat-md-formatter 1.0.0)',
         'source': {
             'editor.src.html': sha256_file(SRC),
             'vendor/marked.min.js': sha256_file(MARKED),
