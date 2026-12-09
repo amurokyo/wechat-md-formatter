@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.0.0] - 2026-12-09
+
+### Changed
+
+- 版本号重置为 1.0.0，与鸿蒙 App 1.0.0 同步
+- 清理代码注释与文档中的开发过程表述
+- 功能内容与 1.2.3 一致
+
 ## [v1.2.3] - 2026-12-09
 
 ### Changed
@@ -77,7 +85,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- Removed the AI generation feature and all CloudBase login/cloud-function code to keep the editor fully local and offline.
+- Removed the cloud generation feature and all CloudBase login/cloud-function code to keep the editor fully local and offline.
 
 ## [v1.0.0] - 2026-11-08
 
