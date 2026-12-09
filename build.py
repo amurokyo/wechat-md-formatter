@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """MD 排版台构建：editor.src.html + vendor/marked.min.js + vendor/purify.min.js -> index.html
 
-构建保护（方案 §4.1）：
+构建保护：
   1. 构建前检查源模板与两个 vendor 文件存在且非空；
   2. 每个占位符必须且只能出现一次；
   3. 生成后检查占位符全部清除；
@@ -52,7 +52,7 @@ PLACEHOLDERS = {
     '<script src="vendor/purify.min.js"></script>': PURIFY,
 }
 
-# v1.1.0 关键特征必须在场（原有清单全部保留，另扩充构建产物完整性特征）
+# 关键特征必须在场（原有清单全部保留，另扩充构建产物完整性特征）
 REQUIRED = (
     # --- 原有清单 ---
     'bgcolor',
@@ -85,7 +85,7 @@ REQUIRED = (
     'marked v12.0.2',
     'DOMPurify 3.4.17',
 )
-# v1.1.0 已移除云端功能（原有清单全部保留）
+# 已移除云端功能（原有清单全部保留）
 FORBIDDEN = (
     'btnAI',
     'aiGenerate',
@@ -124,7 +124,7 @@ def check_inputs() -> dict:
             raise BuildError('缺少构建输入文件: %s' % path)
         if path.stat().st_size == 0:
             raise BuildError('构建输入文件为空: %s' % path)
-        contents[path.name] = io.open(path, encoding='utf-8').read()
+        contents[path.name] = path.read_text(encoding='utf-8')
         if not contents[path.name].strip():
             raise BuildError('构建输入文件无有效内容: %s' % path)
     return contents
@@ -206,7 +206,7 @@ def check_html(out: str) -> None:
     except BuildError:
         raise
     except Exception as exc:  # html.parser 抛出的解析异常
-        raise BuildError('HTML 解析失败：%s' % exc)
+        raise BuildError('HTML 解析失败：%s' % exc) from exc
     for tag in ('html', 'head', 'body'):
         if tag not in parser.saw:
             raise BuildError('HTML 缺少 <%s> 结构标签' % tag)
@@ -216,32 +216,92 @@ def check_html(out: str) -> None:
 
 
 def _python_js_fallback(script: str, label: str) -> None:
-    """无 node 时的 JS 简易检查：括号/引号平衡 + 关键特征。"""
+    """无 node 时的 JS 简易检查：括号/引号平衡 + 关键特征。
+
+    词法感知：跳过 // 与 /* */ 注释、字符串/模板字面量，
+    并按前一有效 token 判定 / 是正则开始还是除法。
+    """
     pairs = {'(': ')', '[': ']', '{': '}'}
     stack = []
-    in_str = None  # 当前字符串界定符 ' " `
-    escaped = False
-    i = 0
-    while i < len(script):
+    prev_sig = ''  # 上一个有效 token 的尾字符/关键字，用于判定正则
+    i, n = 0, len(script)
+
+    def is_regex_allowed() -> bool:
+        if not prev_sig:
+            return True
+        if prev_sig in '({,=:[!&|?;{}':
+            return True
+        return prev_sig in ('return', 'typeof', 'case', 'in', 'of', 'new',
+                            'delete', 'void', 'instanceof', 'yield', 'await')
+
+    while i < n:
         ch = script[i]
-        if in_str:
-            if escaped:
-                escaped = False
-            elif ch == '\\':
-                escaped = True
-            elif ch == in_str:
-                in_str = None
-        else:
-            if ch in '\'"`':
-                in_str = ch
-            elif ch in pairs:
-                stack.append(pairs[ch])
-            elif ch in ')]}':
-                if not stack or stack.pop() != ch:
-                    raise BuildError('JS 括号不平衡（%s）：在 %r 处多余' % (label, ch))
+        nx = script[i + 1] if i + 1 < n else ''
+        if ch in ' \t\n\r':
+            i += 1
+            continue
+        if ch == '/' and nx == '/':
+            e = script.find('\n', i)
+            i = n if e == -1 else e
+            continue
+        if ch == '/' and nx == '*':
+            e = script.find('*/', i + 2)
+            if e == -1:
+                raise BuildError('JS 注释未闭合（%s）' % label)
+            i = e + 2
+            continue
+        if ch in '\'"`':
+            q = ch
+            i += 1
+            closed = False
+            while i < n:
+                if script[i] == '\\':
+                    i += 2
+                    continue
+                if script[i] == q:
+                    i += 1
+                    closed = True
+                    break
+                i += 1
+            if not closed:
+                raise BuildError('JS 字符串未闭合（%s）：%r' % (label, q))
+            prev_sig = 'x'
+            continue
+        if ch == '/' and is_regex_allowed():
+            i += 1
+            in_class = False
+            while i < n:
+                if script[i] == '\\':
+                    i += 2
+                    continue
+                if script[i] == '[':
+                    in_class = True
+                elif script[i] == ']':
+                    in_class = False
+                elif script[i] == '/' and not in_class:
+                    i += 1
+                    break
+                elif script[i] == '\n':
+                    raise BuildError('JS 正则字面量跨行（%s）' % label)
+                i += 1
+            while i < n and script[i].isalpha():
+                i += 1
+            prev_sig = 'x'
+            continue
+        if ch.isalnum() or ch in '_$':
+            j = i
+            while j < n and (script[j].isalnum() or script[j] in '_$'):
+                j += 1
+            prev_sig = script[i:j]
+            i = j
+            continue
+        if ch in pairs:
+            stack.append(pairs[ch])
+        elif ch in ')]}':
+            if not stack or stack.pop() != ch:
+                raise BuildError('JS 括号不平衡（%s）：在 %r 处多余' % (label, ch))
+        prev_sig = ch
         i += 1
-    if in_str:
-        raise BuildError('JS 字符串未闭合（%s）：%r' % (label, in_str))
     if stack:
         raise BuildError('JS 括号未闭合（%s）：缺 %s' % (label, ''.join(stack)))
 
@@ -282,8 +342,8 @@ def check_placeholders_cleared(out: str) -> None:
     for placeholder in PLACEHOLDERS:
         if placeholder in out:
             raise BuildError('占位符未替换干净：%s' % placeholder)
-        if 'src="vendor/' in out:
-            raise BuildError('产物仍引用 vendor 外部脚本：src="vendor/..." 未清除')
+    if 'src="vendor/' in out:
+        raise BuildError('产物仍引用 vendor 外部脚本：src="vendor/..." 未清除')
 
 
 def smoke_test(out: str) -> None:
@@ -367,8 +427,8 @@ def run_build(check_only: bool) -> dict:
         except OSError:
             pass
         raise
-    io.open(BUILD_INFO, 'w', encoding='utf-8', newline='').write(
-        json.dumps(info, ensure_ascii=False, indent=2) + '\n')
+    with io.open(BUILD_INFO, 'w', encoding='utf-8', newline='') as f:
+        f.write(json.dumps(info, ensure_ascii=False, indent=2) + '\n')
     return info
 
 
