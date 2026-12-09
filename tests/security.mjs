@@ -437,8 +437,10 @@ try {
     foot.hasMpInBody && !foot.appendix.includes('mp.weixin.qq.com'));
 
   // 10b. 导出标题：文件名含 <script> 也只作转义文本
+  // 文件名只能经 setDocument 设定（它会同步 currentFileName，导出标题读该变量）；
+  // 直接改 #fileName 文本不会同步变量，导出仍用旧文件名。
   await page.evaluate(() => {
-    document.querySelector('#fileName').textContent = '<script>alert("TITLE")</script>恶意标题';
+    setDocument(document.querySelector('#editor').value, '<script>alert("TITLE")</script>恶意标题');
   });
   const exportedTitle = await exportBlob();
   check('§10 导出标题：标题中 <script> 已转义为 &lt;script&gt;',
@@ -447,7 +449,7 @@ try {
   check('§10 导出标题：导出文档全文无原生 <script 字符串',
     typeof exportedTitle === 'string' && !/<script/i.test(exportedTitle),
     String(exportedTitle && exportedTitle.slice(0, 200)));
-  await page.evaluate(() => { document.querySelector('#fileName').textContent = 'article'; });
+  await page.evaluate(() => { setDocument(document.querySelector('#editor').value, 'article'); });
   await clearAlerts();
 
   // ================= §11 CSP 与离线验证 =================
