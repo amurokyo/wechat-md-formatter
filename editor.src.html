@@ -168,7 +168,8 @@
   /* ===== 底栏 ===== */
   footer {
     flex-shrink: 0; display: flex; align-items: center; gap: 16px;
-    padding: 8px calc(18px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left)); border-top: 1px solid var(--line);
+    padding: 8px calc(18px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+    border-top: 1px solid var(--line);
     font-size: 11.5px; color: var(--txt-dim); letter-spacing: 1px;
     background: rgba(7,13,24,.85); flex-wrap: wrap;
   }
@@ -356,6 +357,18 @@
     .modal { padding: 12px; }
     .history-item { flex-wrap: wrap; }
   }
+  /* 鸿蒙壳的静态规则（见 §12.5）：壳按钮平时藏着，壳里才亮；阅读模式只留预览。 */
+  .shell-btn { display: none; }
+  body.md-shell .shell-btn { display: inline-flex; }
+  body.md-reading header, body.md-reading .mtabs { display: none !important; }
+  body.md-reading #paneEdit { display: none !important; }
+  body.md-reading #paneView { display: flex !important; }
+  body.md-reading main { padding: 12px 10px !important; }
+  #__mdExitReading {
+    display: none; position: fixed; right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9999;
+  }
+  body.md-reading #__mdExitReading { display: block; }
 </style>
 </head>
 <body class="mode-view">
@@ -396,11 +409,11 @@
   <button class="btn" id="btnMd">⬇ MD</button>
   <button class="btn" id="btnExport">⬇ HTML</button>
   <button class="btn primary" id="btnCopy">⚡ 复制到公众号</button>
-  <button class="btn shell-btn" id="__mdLibBtn" style="display:none">📁 文件库</button>
-  <button class="btn shell-btn" id="__mdShareBtn" style="display:none">📤 分享</button>
-  <button class="btn shell-btn" id="__mdTplBtn" style="display:none">📝 模板</button>
-  <button class="btn shell-btn" id="__mdReadBtn" style="display:none">📖 阅读</button>
-  <button class="btn shell-btn" id="__mdAboutBtn" style="display:none">ℹ️ 关于</button>
+  <button class="btn shell-btn" id="__mdLibBtn">📁 文件库</button>
+  <button class="btn shell-btn" id="__mdShareBtn">📤 分享</button>
+  <button class="btn shell-btn" id="__mdTplBtn">📝 模板</button>
+  <button class="btn shell-btn" id="__mdReadBtn">📖 阅读</button>
+  <button class="btn shell-btn" id="__mdAboutBtn">ℹ️ 关于</button>
   <input type="file" id="fileInput" accept=".md,.markdown,.txt" hidden>
 </header>
 
@@ -518,6 +531,8 @@
   </div>
 </div>
 
+<button id="__mdExitReading" class="btn">退出阅读</button>
+
 <script>
 // 测试入口见 tests/README.md“测试钩子”一节（顶层函数声明天然挂在 window 上，测试直接调用）。
 /* --- 1. Config / Constants —— 配置与常量 --- */
@@ -567,7 +582,9 @@ const EXAMPLE = [
 '> 用 `> [!TIP] 标题` 开头的引用块会渲染成提示卡片，支持 [!NOTE] [!WARN] [!DANGER] 四种配色，粘贴到公众号零损失。',
 '',
 '### 手绘标注',
-'手绘标注（12 种，均已实测存活）：<span style="text-decoration:underline wavy #D83931;">波浪线重点</span>、<span style="background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;">荧光笔</span>、<span style="border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;">方框</span>，更多笔触用工具栏 🖍 按钮。',
+'手绘标注（12 种，均已实测存活）：<span style="text-decoration:underline wavy #D83931;">波浪线重点</span>、<span style="background-color:#fff176;padding:1px 5px;' +
+  'border-radius:12px 4px 10px 5px;">荧光笔</span>、<span style="border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;' +
+    'padding:2px 8px;display:inline-block;">方框</span>，更多笔触用工具栏 🖍 按钮。',
 '',
 '## 四、基础排版',
 '正文支持 **加粗强调**、*斜体*、~~删除线~~ 和 [链接](https://mp.weixin.qq.com)，行内代码 `inline code` 就长这样。',
@@ -754,7 +771,8 @@ const THEMES = {
     zebra: '#f1f7fa',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.78;color:#3a3f47;letter-spacing:.5px;text-align:justify;word-break:break-word;',
     h1: 'font-size:20px;font-weight:700;text-align:center;letter-spacing:1px;margin:30px 0 18px;',
-    h1Pill: 'display:inline-block;padding:8px 16px;border-radius:12px;background:#0891b2;color:#fff;font-weight:700;line-height:1.4;letter-spacing:1px;box-shadow:0 8px 20px rgba(8,145,178,.22);max-width:100%;box-sizing:border-box;',
+    h1Pill: 'display:inline-block;padding:8px 16px;border-radius:12px;background:#0891b2;color:#fff;font-weight:700;line-height:1.4;' +
+      'letter-spacing:1px;box-shadow:0 8px 20px rgba(8,145,178,.22);max-width:100%;box-sizing:border-box;',
     h2: 'font-size:18px;font-weight:700;color:#1a1d21;border-left:4px solid #0891b2;padding-left:11px;margin:26px 0 14px;',
     h3: 'font-size:16px;font-weight:700;color:#0891b2;margin:20px 0 10px;',
     h4: 'font-size:15px;font-weight:700;color:#1a1d21;margin:16px 0 8px;',
@@ -832,14 +850,16 @@ const THEMES = {
     zebra: '#f4f1fd',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.78;color:#4b5563;letter-spacing:.5px;text-align:justify;word-break:break-word;',
     h1: 'font-size:21px;font-weight:700;text-align:center;color:#4c1d95;margin:30px 0 18px;letter-spacing:2px;',
-    h2: 'font-size:17.5px;font-weight:700;color:#312e81;margin:26px 0 14px;background-color:rgba(167,139,250,.30);display:inline-block;padding:2px 5px;border-radius:4px;',
+    h2: 'font-size:17.5px;font-weight:700;color:#312e81;margin:26px 0 14px;background-color:rgba(167,139,250,.30);display:inline-block;' +
+      'padding:2px 5px;border-radius:4px;',
     h3: 'font-size:16px;font-weight:700;color:#7c3aed;margin:20px 0 10px;',
     h4: 'font-size:15px;font-weight:700;color:#4b5563;margin:16px 0 8px;',
     strong: 'color:#6d28d9;font-weight:700;',
     em: 'color:#db2777;font-style:normal;',
     del: 'color:#9ca3af;',
     a: 'color:#7c3aed;text-decoration:none;border-bottom:1px solid #c4b5fd;',
-    blockquote: 'background-color:#f5f3ff;border-left:3px solid #a78bfa;padding:10px 14px;margin:14px 0;border-radius:0 10px 10px 0;color:#6d28d9;font-size:14px;',
+    blockquote: 'background-color:#f5f3ff;border-left:3px solid #a78bfa;padding:10px 14px;margin:14px 0;border-radius:0 10px 10px 0;color:#6d28d9;' +
+      'font-size:14px;',
     code: 'font-family:' + MONO + ';font-size:13px;background:#f3efff;color:#7c3aed;padding:2px 6px;border-radius:4px;',
     pre: 'background:#1e1b4b;border-radius:10px;padding:14px 16px;margin:14px 0;overflow-x:auto;font-size:12.5px;line-height:1.6;font-family:' + MONO + ';',
     precode: 'background:transparent;color:#e0e7ff;padding:0;font-size:12.5px;',
@@ -856,7 +876,8 @@ const THEMES = {
     canvasColor: '#fffbea',
     zebra: '#fff3c4',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.8;color:#111111;letter-spacing:.3px;text-align:justify;word-break:break-word;',
-    h1: 'font-size:20px;font-weight:800;color:#111111;background:#ffd60a;border:3px solid #111111;box-shadow:5px 5px 0 #111111;padding:10px 14px;margin:30px 0 22px;text-align:center;letter-spacing:1px;',
+    h1: 'font-size:20px;font-weight:800;color:#111111;background:#ffd60a;border:3px solid #111111;box-shadow:5px 5px 0 #111111;padding:10px 14px;' +
+      'margin:30px 0 22px;text-align:center;letter-spacing:1px;',
     h2: 'font-size:17px;font-weight:800;color:#ffffff;background:#111111;display:inline-block;padding:4px 12px;margin:26px 0 14px;',
     h3: 'font-size:16px;font-weight:800;color:#111111;border-bottom:3px solid #ff5d00;display:inline-block;padding-bottom:2px;margin:20px 0 10px;',
     h4: 'font-size:15px;font-weight:700;color:#444444;margin:16px 0 8px;',
@@ -866,7 +887,8 @@ const THEMES = {
     a: 'color:#111111;text-decoration:none;border-bottom:2px solid #ff5d00;',
     blockquote: 'border:2px solid #111111;box-shadow:4px 4px 0 #111111;padding:10px 14px;margin:16px 0;font-size:14px;color:#111111;background:#ffffff;',
     code: 'font-family:' + MONO + ';font-size:13px;background:#111111;color:#ffd60a;padding:2px 6px;border-radius:2px;',
-    pre: 'background:#111111;border:2px solid #111111;box-shadow:5px 5px 0 #ff5d00;padding:14px 16px;margin:18px 0;overflow-x:auto;font-size:12.5px;line-height:1.6;font-family:' + MONO + ';',
+    pre: 'background:#111111;border:2px solid #111111;box-shadow:5px 5px 0 #ff5d00;padding:14px 16px;margin:18px 0;overflow-x:auto;font-size:12.5px;' +
+      'line-height:1.6;font-family:' + MONO + ';',
     precode: 'background:transparent;color:#f5f5f5;padding:0;font-size:12.5px;',
     th: 'border:2px solid #111111;background:#ffd60a;color:#111111;padding:8px 10px;font-weight:700;text-align:left;',
     td: 'border:2px solid #111111;padding:7px 10px;',
@@ -880,9 +902,11 @@ const THEMES = {
     canvas: 'background-color:#fbf8f1;',
     canvasColor: '#fbf8f1',
     zebra: '#f5efe2',
-    root: 'font-family:Georgia,Times New Roman,Songti SC,STSong,SimSun,serif;font-size:15.5px;line-height:2;color:#2d2a26;letter-spacing:1px;text-align:justify;word-break:break-word;',
+    root: 'font-family:Georgia,Times New Roman,Songti SC,STSong,SimSun,serif;font-size:15.5px;line-height:2;color:#2d2a26;letter-spacing:1px;' +
+      'text-align:justify;word-break:break-word;',
     h1: 'font-size:21px;font-weight:700;color:#1f1c18;text-align:center;letter-spacing:6px;margin:30px 0 18px;',
-    h2: 'font-size:17px;font-weight:700;color:#b91c1c;text-align:center;letter-spacing:3px;border-top:1px solid #e7e0d5;border-bottom:1px solid #e7e0d5;padding:10px 0;margin:28px 0 16px;',
+    h2: 'font-size:17px;font-weight:700;color:#b91c1c;text-align:center;letter-spacing:3px;border-top:1px solid #e7e0d5;' +
+      'border-bottom:1px solid #e7e0d5;padding:10px 0;margin:28px 0 16px;',
     h3: 'font-size:16px;font-weight:700;color:#2d2a26;margin:20px 0 10px;letter-spacing:2px;',
     h4: 'font-size:15px;font-weight:700;color:#6b645a;margin:16px 0 8px;',
     p: 'margin:0 0 16px;',
@@ -909,7 +933,8 @@ const THEMES = {
     canvasColor: '#fafdff',
     zebra: '#eff5fc',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.8;color:#334155;letter-spacing:.4px;text-align:justify;word-break:break-word;',
-    h1: 'font-size:20px;font-weight:700;color:#0c2d48;text-align:center;letter-spacing:3px;border-bottom:2px solid #0284c7;padding-bottom:10px;margin:30px 0 18px;',
+    h1: 'font-size:20px;font-weight:700;color:#0c2d48;text-align:center;letter-spacing:3px;border-bottom:2px solid #0284c7;padding-bottom:10px;' +
+      'margin:30px 0 18px;',
     h2: 'font-size:17.5px;font-weight:700;color:#ffffff;background:#0369a1;padding:5px 14px;margin:26px 0 14px;border-radius:0 8px 8px 0;letter-spacing:1px;',
     h3: 'font-size:16px;font-weight:700;color:#0284c7;font-family:' + MONO + ';margin:20px 0 10px;',
     h4: 'font-size:15px;font-weight:700;color:#0c2d48;margin:16px 0 8px;',
@@ -919,7 +944,8 @@ const THEMES = {
     a: 'color:#0284c7;text-decoration:none;border-bottom:1px dashed #0284c7;',
     blockquote: 'border:1px dashed #7dd3fc;background:#f0f9ff;border-radius:8px;padding:10px 14px;margin:14px 0;color:#0c4a6e;font-size:14px;',
     code: 'font-family:' + MONO + ';font-size:13px;background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:4px;',
-    pre: 'background:#0c2d48;border-left:3px solid #38bdf8;border-radius:8px;padding:14px 16px;margin:14px 0;overflow-x:auto;font-size:12.5px;line-height:1.6;font-family:' + MONO + ';',
+    pre: 'background:#0c2d48;border-left:3px solid #38bdf8;border-radius:8px;padding:14px 16px;margin:14px 0;overflow-x:auto;font-size:12.5px;' +
+      'line-height:1.6;font-family:' + MONO + ';',
     precode: 'background:transparent;color:#bae6fd;padding:0;font-size:12.5px;',
     th: 'border:1px solid #bae6fd;background:#e0f2fe;color:#075985;padding:8px 10px;font-weight:600;text-align:left;',
     td: 'border:1px solid #bae6fd;padding:7px 10px;',
@@ -948,7 +974,8 @@ const THEMES = {
     ol: 'margin:14px 0;padding-left:22px;',
     li: 'margin:7px 0;',
     code: 'font-family:' + MONO + ';font-size:13.5px;background:#f5e7c9;color:#1b365d;padding:2px 7px;border-radius:6px;',
-    pre: 'background:#fffbf1;border:1px solid #eadbbd;border-radius:14px;padding:16px 18px;margin:16px 0;overflow-x:auto;font-size:13px;line-height:1.7;font-family:' + MONO + ';',
+    pre: 'background:#fffbf1;border:1px solid #eadbbd;border-radius:14px;padding:16px 18px;margin:16px 0;overflow-x:auto;font-size:13px;' +
+      'line-height:1.7;font-family:' + MONO + ';',
     precode: 'background:transparent;color:#3d3d3a;padding:0;font-size:13px;',
     table: 'width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e6d5b3;border-radius:10px;margin:16px 0;font-size:14px;overflow:hidden;',
     th: 'background:#1b365d;color:#ffffff;font-weight:500;padding:10px 14px;text-align:left;border:none;',
@@ -964,7 +991,8 @@ const THEMES = {
     canvasColor: '#ece7db',
     zebra: '#e3ddcf',
     root: 'font-family:' + FONT + ';font-size:15px;line-height:1.9;color:#2d2d2d;letter-spacing:.3px;text-align:justify;word-break:break-word;',
-    h1: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:30px;font-weight:700;text-align:center;letter-spacing:6px;color:#111111;margin:16px 0 26px;line-height:1.3;',
+    h1: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:30px;font-weight:700;text-align:center;letter-spacing:6px;color:#111111;' +
+      'margin:16px 0 26px;line-height:1.3;',
     h2: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:22px;font-weight:700;color:#111111;margin:38px 0 14px;letter-spacing:2px;',
     h3: 'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-size:18px;font-weight:600;color:#1a1a1a;margin:26px 0 10px;letter-spacing:1px;',
     h4: 'font-size:15.5px;font-weight:700;color:#1a1a1a;margin:20px 0 8px;',
@@ -973,12 +1001,14 @@ const THEMES = {
     em: 'font-style:italic;color:#4a4a4a;',
     del: 'color:#9b948a;',
     a: 'color:#111111;font-weight:600;text-decoration:underline;text-underline-offset:4px;',
-    blockquote: 'margin:30px 0;padding:24px 22px;background-color:#f8f4eb;text-align:center;color:#1f1f1f;font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-style:italic;font-size:19px;line-height:1.6;border-radius:2px;',
+    blockquote: 'margin:30px 0;padding:24px 22px;background-color:#f8f4eb;text-align:center;color:#1f1f1f;' +
+      'font-family:Georgia,Noto Serif SC,Songti SC,SimSun,serif;font-style:italic;font-size:19px;line-height:1.6;border-radius:2px;',
     ul: 'margin:14px 0;padding-left:22px;',
     ol: 'margin:14px 0;padding-left:22px;',
     li: 'margin:8px 0;',
     code: 'font-family:' + MONO + ';font-size:13px;background-color:#f8f4eb;color:#111111;padding:2px 7px;border-radius:6px;',
-    pre: 'background-color:#1c1a18;color:#f7f1e3;padding:20px 22px;border-radius:12px;margin:18px 0;overflow-x:auto;font-size:12.5px;line-height:1.7;font-family:' + MONO + ';',
+    pre: 'background-color:#1c1a18;color:#f7f1e3;padding:20px 22px;border-radius:12px;margin:18px 0;overflow-x:auto;font-size:12.5px;line-height:1.7;' +
+      'font-family:' + MONO + ';',
     precode: 'background:transparent;color:#f7f1e3;padding:0;font-size:12.5px;',
     table: 'width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background-color:#f8f4eb;',
     th: 'border:none;background-color:#e3ddcf;color:#111111;font-size:12px;letter-spacing:2px;padding:11px 14px;font-weight:700;text-align:left;',
@@ -991,25 +1021,36 @@ const THEMES = {
 
 /* ---- 主题配色方案（每个主题均可叠加切换） ---- */
 const PALETTES = {
-  default: { label: '主题默认', desc: '保留当前主题的原生配色', primary: '', secondary: '', strong: '', softBg: '', codeBg: '', codeText: '', deepText: '', border: '', highlight: '' },
-  magenta: { label: '洋红', desc: '鲜艳明亮，如玫瑰般绚烂', primary: '#ec4899', secondary: '#f472b6', strong: '#be185d', softBg: '#fdf2f8', codeBg: '#fce7f3', codeText: '#9d174d', deepText: '#831843', border: '#f9a8d4', highlight: '#f472b6' },
-  violet: { label: '紫棠', desc: '深沉神秘，高贵典雅', primary: '#7e22ce', secondary: '#a855f7', strong: '#6b21a8', softBg: '#f5f3ff', codeBg: '#ede9fe', codeText: '#6d28d9', deepText: '#4c1d95', border: '#c4b5fd', highlight: '#a855f7' },
-  apricot: { label: '杏黄', desc: '温润典雅，如秋日暖阳', primary: '#f59e0b', secondary: '#fbbf24', strong: '#b45309', softBg: '#fffbeb', codeBg: '#fef3c7', codeText: '#92400e', deepText: '#78350f', border: '#fcd34d', highlight: '#fbbf24' },
-  green: { label: '葱绿', desc: '清新自然，生机盎然', primary: '#16a34a', secondary: '#22c55e', strong: '#15803d', softBg: '#f0fdf4', codeBg: '#dcfce7', codeText: '#166534', deepText: '#14532d', border: '#bbf7d0', highlight: '#22c55e' },
-  garnet: { label: '石榴红', desc: '热情醒目，绚烂夺目', primary: '#dc2626', secondary: '#f87171', strong: '#b91c1c', softBg: '#fef2f2', codeBg: '#fee2e2', codeText: '#991b1b', deepText: '#7f1d1d', border: '#fecaca', highlight: '#f87171' },
-  ink: { label: '煤黑', desc: '深沉稳重，典雅内敛', primary: '#111827', secondary: '#374151', strong: '#111827', softBg: '#f9fafb', codeBg: '#f3f4f6', codeText: '#1f2937', deepText: '#111827', border: '#d1d5db', highlight: '#374151' },
-  navy: { label: '绀青绀紫', desc: '神秘优雅，古朴高贵', primary: '#233876', secondary: '#4f46e5', strong: '#1e3a8a', softBg: '#eef2ff', codeBg: '#e0e7ff', codeText: '#3730a3', deepText: '#1e1b4b', border: '#c7d2fe', highlight: '#4f46e5' },
-  xuan: { label: '玄色', desc: '赤黑相间，深邃幽远', primary: '#5b2a2c', secondary: '#7f1d1d', strong: '#4a2022', softBg: '#faf5f4', codeBg: '#f3e8e8', codeText: '#5b2a2c', deepText: '#3f1d1f', border: '#e4cfcf', highlight: '#7f1d1d' }
+  default: { label: '主题默认', desc: '保留当前主题的原生配色', primary: '', secondary: '', strong: '', softBg: '', codeBg: '', codeText: '', deepText: '',
+    border: '', highlight: '' },
+  magenta: { label: '洋红', desc: '鲜艳明亮，如玫瑰般绚烂', primary: '#ec4899', secondary: '#f472b6', strong: '#be185d', softBg: '#fdf2f8', codeBg: '#fce7f3',
+    codeText: '#9d174d', deepText: '#831843', border: '#f9a8d4', highlight: '#f472b6' },
+  violet: { label: '紫棠', desc: '深沉神秘，高贵典雅', primary: '#7e22ce', secondary: '#a855f7', strong: '#6b21a8', softBg: '#f5f3ff', codeBg: '#ede9fe',
+    codeText: '#6d28d9', deepText: '#4c1d95', border: '#c4b5fd', highlight: '#a855f7' },
+  apricot: { label: '杏黄', desc: '温润典雅，如秋日暖阳', primary: '#f59e0b', secondary: '#fbbf24', strong: '#b45309', softBg: '#fffbeb', codeBg: '#fef3c7',
+    codeText: '#92400e', deepText: '#78350f', border: '#fcd34d', highlight: '#fbbf24' },
+  green: { label: '葱绿', desc: '清新自然，生机盎然', primary: '#16a34a', secondary: '#22c55e', strong: '#15803d', softBg: '#f0fdf4', codeBg: '#dcfce7',
+    codeText: '#166534', deepText: '#14532d', border: '#bbf7d0', highlight: '#22c55e' },
+  garnet: { label: '石榴红', desc: '热情醒目，绚烂夺目', primary: '#dc2626', secondary: '#f87171', strong: '#b91c1c', softBg: '#fef2f2', codeBg: '#fee2e2',
+    codeText: '#991b1b', deepText: '#7f1d1d', border: '#fecaca', highlight: '#f87171' },
+  ink: { label: '煤黑', desc: '深沉稳重，典雅内敛', primary: '#111827', secondary: '#374151', strong: '#111827', softBg: '#f9fafb', codeBg: '#f3f4f6',
+    codeText: '#1f2937', deepText: '#111827', border: '#d1d5db', highlight: '#374151' },
+  navy: { label: '绀青绀紫', desc: '神秘优雅，古朴高贵', primary: '#233876', secondary: '#4f46e5', strong: '#1e3a8a', softBg: '#eef2ff', codeBg: '#e0e7ff',
+    codeText: '#3730a3', deepText: '#1e1b4b', border: '#c7d2fe', highlight: '#4f46e5' },
+  xuan: { label: '玄色', desc: '赤黑相间，深邃幽远', primary: '#5b2a2c', secondary: '#7f1d1d', strong: '#4a2022', softBg: '#faf5f4', codeBg: '#f3e8e8',
+    codeText: '#5b2a2c', deepText: '#3f1d1f', border: '#e4cfcf', highlight: '#7f1d1d' }
 };
 
 const ACCENT_MAPS = {
   tech: { global: { '#0891b2': 'primary', '#0e7490': 'codeText', '#075985': 'deepText', '#f0f9ff': 'softBg', '#eef7fa': 'codeBg', '#d3e3ec': 'border' } },
   minimal: { keys: { a: { '#333': 'primary' }, code: { '#111': 'codeText', '#f4f4f4': 'codeBg' }, strong: { '#111': 'primary' } } },
   classic: { global: { '#07c160': 'primary', '#06ad56': 'strong', '#067a45': 'codeText', '#f2fcf7': 'softBg', '#eef9f3': 'codeBg', '#cde8da': 'border' } },
-  neon: { global: { '#7c3aed': 'primary', '#6d28d9': 'strong', '#db2777': 'secondary', '#a78bfa': 'border', '#c4b5fd': 'border', '#f5f3ff': 'softBg', '#f3efff': 'codeBg', '#ddd6fe': 'border', '#4c1d95': 'deepText', '#312e81': 'deepText', '#5b21b6': 'deepText' } },
+  neon: { global: { '#7c3aed': 'primary', '#6d28d9': 'strong', '#db2777': 'secondary', '#a78bfa': 'border', '#c4b5fd': 'border', '#f5f3ff': 'softBg',
+    '#f3efff': 'codeBg', '#ddd6fe': 'border', '#4c1d95': 'deepText', '#312e81': 'deepText', '#5b21b6': 'deepText' } },
   brutal: { global: { '#ff5d00': 'primary', '#ffd60a': 'highlight' } },
   serif: { global: { '#b91c1c': 'primary', '#9a3412': 'codeText', '#d6b8b8': 'border' } },
-  blueprint: { global: { '#0369a1': 'primary', '#0284c7': 'secondary', '#0c2d48': 'deepText', '#0c4a6e': 'deepText', '#075985': 'deepText', '#e0f2fe': 'codeBg', '#f0f9ff': 'softBg', '#bae6fd': 'border', '#7dd3fc': 'border' } },
+  blueprint: { global: { '#0369a1': 'primary', '#0284c7': 'secondary', '#0c2d48': 'deepText', '#0c4a6e': 'deepText', '#075985': 'deepText',
+    '#e0f2fe': 'codeBg', '#f0f9ff': 'softBg', '#bae6fd': 'border', '#7dd3fc': 'border' } },
   warm: { global: { '#1b365d': 'primary' } },
   mag: { keys: { a: { '#111111': 'primary' }, strong: { '#111111': 'primary' }, code: { '#111111': 'codeText' } } }
 };
@@ -1025,8 +1066,9 @@ let currentTheme = THEMES[savedTheme] ? savedTheme : 'tech';
 const savedPalette = store.get(KEY_PALETTE, 'default');
 let currentPalette = PALETTES[savedPalette] ? savedPalette : 'default';
 let canvasOn = store.get(KEY_CANVAS, '1') !== '0';
-// 当前文件名：与 #fileName 文本同步；导出/保存用这个变量。safeBaseName 与
-// snapshotCurrent 因单元测试只抽取它们、沙箱里没有该变量，仍读 DOM。
+// 当前文件名：与 #fileName 文本同步；导出/保存用这个变量。snapshotCurrent
+// 因单元测试只抽取它、沙箱里没有该变量，仍读 DOM；safeBaseName 优先读这个
+// 变量，变量不可用时再读 DOM（见 safeBaseName 的 typeof 守卫）。
 let currentFileName = store.get(KEY_NAME, '未命名.md');
 /* 排版微调：null = 跟随主题默认 */
 let tweaks = (() => { try { return JSON.parse(store.get(KEY_TWEAKS, '')) || {}; } catch (_) { return {}; } })();
@@ -1156,7 +1198,8 @@ function applyThemeStyles(t, tweakP) {
     BLOCKQUOTE: t.blockquote, UL: t.ul, OL: t.ol, LI: t.li, TABLE: t.table, TH: t.th, TD: t.td,
     HR: t.hr, IMG: t.img, STRONG: t.strong, EM: t.em, DEL: t.del, A: t.a, FIGCAPTION: t.figcaption,
     MARK: 'background-color:#fff176;color:#1f2937;padding:0 4px;border-radius:3px;',
-    KBD: 'font-family:' + MONO + ';font-size:12px;background-color:#f1f3f5;color:#24292f;border:1px solid #cfd3d7;border-bottom-width:2px;border-radius:4px;padding:1px 6px;margin:0 1px;',
+    KBD: 'font-family:' + MONO +
+      ';font-size:12px;background-color:#f1f3f5;color:#24292f;border:1px solid #cfd3d7;border-bottom-width:2px;border-radius:4px;padding:1px 6px;margin:0 1px;',
     SUP: 'font-size:11px;', SUB: 'font-size:11px;' };
   // 一次遍历同时做样式内联并收集 H1/PRE/TABLE
   const h1s = [], pres = [], tables = [];
@@ -1569,7 +1612,10 @@ $('#btnCopySource').addEventListener('click', async () => {
 
 /* --- 8. FileService —— 文件导入与导出 --- */
 function safeBaseName() {
-  return ($('#fileName').textContent || 'article').replace(/\.(md|markdown|txt|html)$/i, '').replace(/[\\/:*?"<>|]/g, '_') || 'article';
+  // 文件名以 currentFileName 为准（原生打开文件时由 MdShell.openText 同步，
+  // 与 exportHTML 的取名方式一致）；变量不可用时再读 DOM。
+  const name = (typeof currentFileName === 'string' && currentFileName) || $('#fileName').textContent || 'article';
+  return name.replace(/\.(md|markdown|txt|html)$/i, '').replace(/[\\/:*?"<>|]/g, '_') || 'article';
 }
 function downloadBlob(content, type, name) {
   // 鸿蒙壳里 Web 组件没有下载处理：有原生桥时内容走 MdBridge.exportFile，
@@ -1583,7 +1629,11 @@ function downloadBlob(content, type, name) {
       }
       window.MdBridge.exportFile(name || 'article', btoa(bin));
       return;
-    } catch (_) { /* 桥不可用时回退到浏览器下载 */ }
+    } catch (_) {
+      // 壳里 a.download 没有下载处理：桥在却调失败时直接报失败，不静默回退；
+      // 桥不存在（真浏览器）才走下面的 a.download。
+      if (window.MdBridge) { toast('导出失败'); return; }
+    }
   }
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([content], { type }));
   a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -1598,7 +1648,10 @@ function exportHTML() {
   if (previewDirty) render(true); // 强制刷新：移动端编辑态下导出也必须用最新预览
   const t = getActiveTheme();
   const title = esc(currentFileName || 'article');
-  const doc = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title></head><body style="margin:0;background:#f7f8fa;"><section style="' + t.root + 'background-color:#fff;' + (canvasOn && t.canvas ? t.canvas : '') + tweakRootCss() + 'max-width:640px;margin:0 auto;' + tweakPadCss() + '">' + cleanHTML(preview.innerHTML) + '</section></body></html>';
+  const doc = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" ' +
+    'content="width=device-width,initial-scale=1"><title>' + title + '</title></head><body style="margin:0;background:#f7f8fa;' +
+      '"><section style="' + t.root + 'background-color:#fff;' + (canvasOn && t.canvas ? t.canvas : '') + tweakRootCss() + 'max-width:640px;' +
+        'margin:0 auto;' + tweakPadCss() + '">' + cleanHTML(preview.innerHTML) + '</section></body></html>';
   downloadBlob(doc, 'text/html;charset=utf-8', safeBaseName() + '.html');
   // 壳内不弹这句：保存框还没出结果，原生 Toast 会报真实结果
   if (!window.MdBridge) toast('⬇ 已导出安全清理后的 HTML');
@@ -1675,7 +1728,8 @@ function snapshotCurrent() {
   if (!editor.value.trim()) return false;
   const list = getHistory();
   if (list[0] && list[0].content === editor.value) return true;
-  list.unshift({ id: Date.now().toString(36), name: $('#fileName').textContent || '未命名.md', content: editor.value, theme: currentTheme, palette: currentPalette, canvas: canvasOn, savedAt: Date.now() });
+  list.unshift({ id: Date.now().toString(36), name: $('#fileName').textContent || '未命名.md', content: editor.value, theme: currentTheme,
+    palette: currentPalette, canvas: canvasOn, savedAt: Date.now() });
   if (!store.set(KEY_HISTORY, JSON.stringify(list.slice(0, 8)))) return false;
   // 历史已变，存储统计里的历史体积缓存失效（typeof 守卫：单元测试只抽取
   // 本函数，沙箱里没有这两个缓存变量，不能直接引用）。
@@ -1767,6 +1821,9 @@ editor.addEventListener('focus', () => syncHighlight(false));
 document.addEventListener('selectionchange', () => { if (document.activeElement === editor) syncHighlight(true); });
 window.addEventListener('resize', () => syncHighlight(false));
 window.addEventListener('beforeunload', () => saveDraft(true));
+// 切后台/被系统回收时 beforeunload 不一定触发：页面不可见或卸载时也立即存一次
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(true); });
+window.addEventListener('pagehide', () => saveDraft(true));
 /* --- 11. FormattingService —— 一键格式化 --- */
 // 注意：标点分支正则必须有两个捕获组——replace 回调第 3 参数是匹配偏移量，
 // 只有一个捕获组时 `你好,世界` 会变成 `你好1世界`。
@@ -1915,15 +1972,20 @@ const ACTIONS = {
 /* ===== 手绘标注面板（12 种笔触均已通过公众号粘贴实测） ===== */
 const ANNOTATIONS = [
   { name: '波浪线',   open: '<span style="text-decoration:underline wavy #D83931;">', close: '</span>', demo: 'text-decoration:underline wavy #D83931;' },
-  { name: '波浪蓝',   open: '<span style="text-decoration:underline;text-decoration-style:wavy;text-decoration-color:#245BDB;">', close: '</span>', demo: 'text-decoration:underline;text-decoration-style:wavy;text-decoration-color:#245BDB;' },
+  { name: '波浪蓝',   open: '<span style="text-decoration:underline;text-decoration-style:wavy;text-decoration-color:#245BDB;">', close: '</span>',
+    demo: 'text-decoration:underline;text-decoration-style:wavy;text-decoration-color:#245BDB;' },
   { name: '双下划线', open: '<span style="border-bottom:3px double #B42318;">', close: '</span>', demo: 'border-bottom:3px double #B42318;' },
   { name: '直线',     open: '<span style="border-bottom:2px solid #0e7490;">', close: '</span>', demo: 'border-bottom:2px solid #0e7490;' },
   { name: '点状线',   open: '<span style="border-bottom:1px dotted #B42318;">', close: '</span>', demo: 'border-bottom:1px dotted #B42318;' },
   { name: '删除线',   open: '<span style="text-decoration:line-through;color:#9aa5b1;">', close: '</span>', demo: 'text-decoration:line-through;color:#9aa5b1;' },
-  { name: '荧光笔',   open: '<span style="background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;">', close: '</span>', demo: 'background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;color:#1f2937;' },
-  { name: '圈出',     open: '<span style="border:2px solid #D83931;border-radius:50% 45% 55% 48% / 55% 48% 52% 45%;padding:2px 10px;">', close: '</span>', demo: 'border:2px solid #D83931;border-radius:50% 45% 55% 48% / 55% 48% 52% 45%;padding:2px 10px;' },
-  { name: '方框',     open: '<span style="border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;">', close: '</span>', demo: 'border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;' },
-  { name: '括号',     open: '<span style="border-left:2px solid #0e7490;border-right:2px solid #0e7490;padding:1px 8px;">', close: '</span>', demo: 'border-left:2px solid #0e7490;border-right:2px solid #0e7490;padding:1px 8px;' },
+  { name: '荧光笔',   open: '<span style="background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;">', close: '</span>',
+    demo: 'background-color:#fff176;padding:1px 5px;border-radius:12px 4px 10px 5px;color:#1f2937;' },
+  { name: '圈出',     open: '<span style="border:2px solid #D83931;border-radius:50% 45% 55% 48% / 55% 48% 52% 45%;padding:2px 10px;">',
+    close: '</span>', demo: 'border:2px solid #D83931;border-radius:50% 45% 55% 48% / 55% 48% 52% 45%;padding:2px 10px;' },
+  { name: '方框',     open: '<span style="border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;' +
+    '">', close: '</span>', demo: 'border:2px solid #0a8a4a;border-radius:4px 14px 6px 12px / 12px 6px 14px 4px;padding:2px 8px;display:inline-block;' },
+  { name: '括号',     open: '<span style="border-left:2px solid #0e7490;border-right:2px solid #0e7490;padding:1px 8px;">', close: '</span>',
+    demo: 'border-left:2px solid #0e7490;border-right:2px solid #0e7490;padding:1px 8px;' },
   { name: '打叉',     mode: 'cross', demo: 'color:#b42318;font-weight:700;' },
   { name: '箭头',     mode: 'arrow', demo: 'color:#0a8a4a;font-weight:700;' }
 ];
@@ -2132,50 +2194,40 @@ document.addEventListener('keydown', e => {
 /* --- 12.5 ShellBridge —— 鸿蒙原生壳适配 --- */
 /* 只在鸿蒙壳里生效：浏览器打开时 window.MdBridge 不存在，
    五个壳按钮默认隐藏、downloadBlob 走浏览器下载、导出提示照常弹，
-   页面行为与原来完全一致。壳在 onPageEnd 调 __mdShellReady() 亮出按钮。 */
+   页面行为与原来完全一致。壳在 onPageEnd 调 MdShell.ready() 亮出按钮。
+   壳入口都收进 window.MdShell 这一个对象里，原生侧也只认它；
+   阅读模式和按钮显隐改走静态 CSS，不再运行时往文档里塞 <style> 和按钮。 */
+/* 原生壳打开文件入口：原生侧调 window.MdShell.openText(text, name)，
+   内部走页面已有的 setDocument，同步文件名、写 KEY_NAME、存草稿并渲染；
+   模板只传文本时仍走旧的 setEditorText 路径，不经过这里。 */
 let shellSavedMode = '';
-function __mdReassociate() {
-  if (window.MdBridge && window.MdBridge.reassociateFile) window.MdBridge.reassociateFile();
-}
-function __mdEnterReading() {
-  if (document.body.classList.contains('md-reading')) return;
-  shellSavedMode = document.body.classList.contains('mode-view') ? 'mode-view' : 'mode-edit';
-  document.body.classList.add('md-reading');
-  document.body.classList.remove('mode-edit');
-  document.body.classList.add('mode-view');
-  if (!document.getElementById('__mdReadingStyle')) {
-    const st = document.createElement('style');
-    st.id = '__mdReadingStyle';
-    st.textContent = 'body.md-reading header,body.md-reading .mtabs{display:none !important;}' +
-      'body.md-reading #paneEdit{display:none !important;}' +
-      'body.md-reading #paneView{display:flex !important;}' +
-      'body.md-reading main{padding:12px 10px !important;}';
-    document.head.appendChild(st);
+window.MdShell = {
+  openText: function (text, name) { setDocument(text, name); },
+  reassociate: function () {
+    if (window.MdBridge && window.MdBridge.reassociateFile) window.MdBridge.reassociateFile();
+  },
+  enterReading: function () {
+    if (document.body.classList.contains('md-reading')) return;
+    shellSavedMode = document.body.classList.contains('mode-view') ? 'mode-view' : 'mode-edit';
+    document.body.classList.add('md-reading');
+    document.body.classList.remove('mode-edit');
+    document.body.classList.add('mode-view');
+    if (window.MdBridge && window.MdBridge.setReadingMode) window.MdBridge.setReadingMode(true);
+  },
+  exitReading: function () {
+    document.body.classList.remove('md-reading');
+    document.body.classList.remove('mode-view');
+    document.body.classList.remove('mode-edit');
+    if (shellSavedMode) document.body.classList.add(shellSavedMode);
+    if (window.MdBridge && window.MdBridge.setReadingMode) window.MdBridge.setReadingMode(false);
+  },
+  ready: function () {
+    document.body.classList.add('md-shell');
+    // 壳里是零联网应用，外链图片不会加载：页脚文案改成发布平台添加；
+    // 浏览器版不动，仍是原来的“从原地址加载”。
+    const privacy = document.querySelector('.privacy');
+    if (privacy) privacy.textContent = '正文仅存本机 · 外链图片请在发布平台添加';
   }
-  if (!document.getElementById('__mdExitReading')) {
-    const b = document.createElement('button');
-    b.id = '__mdExitReading';
-    b.className = 'btn';
-    b.textContent = '退出阅读';
-    b.style.cssText = 'position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;';
-    b.addEventListener('click', __mdExitReading);
-    document.body.appendChild(b);
-  }
-  if (window.MdBridge && window.MdBridge.setReadingMode) window.MdBridge.setReadingMode(true);
-}
-function __mdExitReading() {
-  document.body.classList.remove('md-reading');
-  document.body.classList.remove('mode-view');
-  document.body.classList.remove('mode-edit');
-  if (shellSavedMode) document.body.classList.add(shellSavedMode);
-  const b = document.getElementById('__mdExitReading');
-  if (b) b.remove();
-  if (window.MdBridge && window.MdBridge.setReadingMode) window.MdBridge.setReadingMode(false);
-}
-window.__mdShell = false;
-window.__mdShellReady = function () {
-  window.__mdShell = true;
-  document.querySelectorAll('.shell-btn').forEach(function (b) { b.style.display = ''; });
 };
 $('#__mdLibBtn').addEventListener('click', () => {
   if (window.MdBridge && window.MdBridge.showLibrary) window.MdBridge.showLibrary();
@@ -2186,10 +2238,11 @@ $('#__mdShareBtn').addEventListener('click', () => {
 $('#__mdTplBtn').addEventListener('click', () => {
   if (window.MdBridge && window.MdBridge.showTemplates) window.MdBridge.showTemplates(editor.value.trim().length > 0);
 });
-$('#__mdReadBtn').addEventListener('click', __mdEnterReading);
+$('#__mdReadBtn').addEventListener('click', () => { window.MdShell.enterReading(); });
 $('#__mdAboutBtn').addEventListener('click', () => {
   if (window.MdBridge && window.MdBridge.showAbout) window.MdBridge.showAbout();
 });
+$('#__mdExitReading').addEventListener('click', () => { window.MdShell.exitReading(); });
 /* --- 13. App Bootstrap —— 启动（必须是脚本中最后执行的顶层代码） --- */
 const initialDraft = store.get(KEY_DRAFT, null);
 editor.value = initialDraft !== null ? initialDraft : EXAMPLE;
