@@ -4,7 +4,8 @@
 //   node tests/storage-compat.mjs
 //
 // 场景（方案 §4.4：不改变现有 key，兼容读取旧数据）：
-//   A. 基线版 index.html（baseline/v1.1.0/）写入 10 个 key 的旧格式数据
+//   A. 基线版 index.html（tests/fixtures/baseline-v1.1.0.html，v1.1.0 产物原样存着）
+//      写入 10 个 key 的旧格式数据
 //      （值格式见 stage0/STORAGE_KEYS.md；与基线实际写入的格式逐字节一致）。
 //   B. 同一浏览器 context、同一 file:// 源打开新构建的 index.html，
 //      验证草稿、主题、配色、画布、文件名、排版参数、格式化选项、历史版本、
@@ -24,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OLD_URL = 'file:///home/hatch/workspace/wechat-md-formatter-upgrade/baseline/v1.1.0/index.html';
+const OLD_URL = 'file://' + path.join(REPO, 'tests', 'fixtures', 'baseline-v1.1.0.html');
 const NEW_URL = 'file://' + path.join(REPO, 'index.html');
 
 // --- 定位本机缓存的 headless shell（与 tests/smoke.mjs 同款写法） ---
