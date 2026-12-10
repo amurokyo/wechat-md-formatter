@@ -20,6 +20,23 @@
 - 标题按钮在行首插入前缀，已有的 `#` 前缀会被新级别替换（`# 标题` + H2 → `## 标题`）
 - 代码整理：移除注释里的阶段/版本叙述与各节横幅的自我约束式表述，测试钩子说明移至 `tests/README.md`；`render()` 拆为主题内联/H1 包装/代码高亮/斑马纹四个函数，复制三路降级拆为独立函数，主题共用值抽为 `BASE_THEME`，文件名/画布色/Toast 定时器改用变量而非 DOM 读写
 - `build.py`：修正占位符检查的缩进、补 `raise ... from exc`、文件读写改 `with`/`read_text`，无 node 的 JS 简易检查可跳过注释与正则字面量
+- 原生打开文件后文件名不同步：新增 `window.MdShell.openText(text, name)`，原生侧打开文件时同步文件名；`safeBaseName` 改读 `currentFileName` 变量
+- 鸿蒙壳文件读写：`readText`/`writeAll` 改为单次读写并校验长度，`byteOffset` 非零先 slice；UTF-8 改用 `fatal: true` 严格解码再回退 GB18030，解码后剥掉开头的 BOM
+- 保存框取消：`saveWithPicker` 先判取消码 13900020，只提示已取消，不再兜底写沙箱；新 Want 进来重置草稿栏状态（`isDraft = false`）
+- 草稿 id 加字符校验，只允许字母数字、下划线与连字符
+- 导出失败不再静默回退：`downloadBlob` 里桥调失败时报“导出失败”，只有无桥的真浏览器才回退到 `a.download`
+- 切后台丢草稿：`visibilitychange` 到 hidden 与 `pagehide` 时立即存一次草稿，不再只靠 `beforeunload`
+- 桥不再暴露给外部页面：Web 组件加 `onLoadIntercept`，只放行 `resource://rawfile/` 与空白页，其余拦截后走系统浏览器；`fileAccess` 已去掉（rawfile 走资源协议，用不上）
+- 渲染进程崩溃不再白屏：`onRenderExited` 后刷新页面并提示，草稿在 localStorage 不会丢
+- 草稿索引读写串行化：`saveDraft` / `remove` 排进同一条 Promise 链，连续调用不再互相覆盖
+- 桥入口参数当不可信输入处理：`exportFile` 入口统一过 `sanitizeFileName`；`shareArticle` 非字符串直接拒掉；`showTemplates` 非布尔值按有内容处理（多弹一次确认框）；`setReadingMode` 非布尔值按 false 处理
+- 日志不再拼文件名：全部 hilog 改格式串 + `%{private}s`，文件名/URI/路径不再明文进日志，`%` 也不再被当格式符
+- `.gitignore` 补 `*.p12` / `*.p7b` / `*.cer` / `*.csr` / `.idea/`，签名材料与 IDE 目录不再进仓库
+- 代码整理（行为不变）：`EntryAbility` 与 `MdBridge` 的两条“打开文件”路径合并成 `OpenFileStore.openAsCurrentFile`；`DOMAIN` / `MAX_FILE_BYTES` 收进共用的 `Constants.ets`，超 3MB 改抛 `FileTooLargeError`（`instanceof` 判断，不再比字符串），`err instanceof Error ? err.message : '未知错误'` 抽成 `errMsg(err)`；`showAbout` 的版本号与 GitHub 地址不再硬编码
+- 导入与循环风格统一：`@ohos.file.fs` / `@ohos.data.preferences` / `@ohos.file.fileuri` 改走 `@kit.CoreFileKit` / `@kit.ArkData`；`EntryAbility` 的两个 `@kit.ArkUI` 导入合并，未用的 `launchParam` 去掉；C 风格 `for` 循环改 `find` / `filter` / `some` / `for-of`；Toast 改走 `UIContext.getPromptAction()`（全局 `promptAction.showToast` 自 API 18 起废弃，`EntryAbility` 拿不到 UIContext 时回落全局接口）
+- 壳适配收进 `window.MdShell` 命名空间：`__mdShellReady` / `__mdReassociate` / `__mdEnterReading` / `__mdExitReading` 改为 `MdShell.ready` / `reassociate` / `enterReading` / `exitReading`，原生侧调用同步改；阅读模式的 `<style>` 与退出按钮改静态 CSS + 类名控制，不再运行时注入；页脚“外链图片从原地址加载”在壳里改成“外链图片请在发布平台添加”，浏览器版不动
+- 配置与文档：`obfuscation-rules.txt` 的过期描述（“三个小文件”“MdBridge.saveBack”）已修正；`color.json` 改可读缩进；`build-profile.json5` 删掉没有对应目录的 `ohosTest` target
+- 超长行拆分：`editor.src.html` 里超过 160 字符的行只剩 3 行（CSP meta 与 2 个正则字面量，拆了会改值，故保留）；其余主题样式串、对象字面量、导出 HTML 拼接均已拆开，复制输出逐字节不变
 
 ## [v1.2.3] - 2026-12-09
 
