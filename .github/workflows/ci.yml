@@ -45,6 +45,11 @@ jobs:
       - name: Install test tooling
         run: npm ci --prefix tests
 
+      # 跑机上没有缓存的 headless shell，测试前先装一个
+      - name: Install headless Chromium
+        working-directory: tests
+        run: npx playwright-core install chromium-headless-shell
+
       # 离线单元测试 + 真实浏览器 smoke 测试
       - name: Run tests
         run: npm test --prefix tests
