@@ -146,6 +146,7 @@ function makeSandbox({ throwOnSet = false, fileName = '未命名.md' } = {}) {
     },
     toast(msg) { toasts.push(msg); },
     currentTheme: 'tech',
+    currentFileName: fileName, // 与 #fileName 同步：safeBaseName 优先读它
     currentPalette: 'default',
     canvasOn: true,
     KEY_HISTORY: 'md_history_v2',
@@ -184,6 +185,21 @@ const OPT_ALL = { clean: true, space: true, punct: true, quote: true };
   check('safeBaseName：空文件名回落 article', sb3.safeBaseName() === 'article', sb3.safeBaseName());
   const sb4 = makeSandbox({ fileName: 'report.txt' });
   check('safeBaseName：.txt 扩展名剥离', sb4.safeBaseName() === 'report', sb4.safeBaseName());
+}
+
+// ================= safeBaseName 跟随 currentFileName =================
+{
+  // 原生打开文件时 MdShell.openText 只改 currentFileName：DOM 仍是旧名时，
+  // 导出名必须跟变量走（审查 #1）。
+  const sb = makeSandbox({ fileName: '旧名字.md' });
+  sb.currentFileName = '新文章.md';
+  check('safeBaseName：优先读 currentFileName 而非 DOM', sb.safeBaseName() === '新文章', sb.safeBaseName());
+  const sb2 = makeSandbox({ fileName: '回落.md' });
+  sb2.currentFileName = '';
+  check('safeBaseName：currentFileName 为空时回落 DOM', sb2.safeBaseName() === '回落', sb2.safeBaseName());
+  const sb3 = makeSandbox({ fileName: '带/斜杠.md' });
+  sb3.currentFileName = 'a<b>c.md';
+  check('safeBaseName：变量名同样去扩展名并替换非法字符', sb3.safeBaseName() === 'a_b_c', sb3.safeBaseName());
 }
 
 // ================= formatMarkdown =================
@@ -335,6 +351,44 @@ const OPT_ALL = { clean: true, space: true, punct: true, quote: true };
   check('snapshotCurrent：存储写满时不抛异常', (() => { try { sbFail.snapshotCurrent(); return true; } catch (e) { console.log(e); return false; } })());
   check('snapshotCurrent：存储写满时提示导出备份',
     sbFail._toasts.some((t) => t.includes('导出 MD 备份')), JSON.stringify(sbFail._toasts));
+}
+
+// ================= downloadBlob（审查 #11） =================
+{
+  // 沙箱里补齐 downloadBlob 用到的宿主全局量：TextEncoder / Blob / btoa / URL / setTimeout
+  function makeDownloadSandbox() {
+    const sb = makeSandbox();
+    sb.TextEncoder = TextEncoder;
+    sb.Blob = Blob;
+    sb.btoa = btoa;
+    sb.URL = { createObjectURL() { return 'blob:x'; }, revokeObjectURL() {} };
+    sb.setTimeout = () => 0;
+    let clicked = false;
+    sb.document.createElement = () => ({ href: '', download: '', click() { clicked = true; } });
+    sb._clicked = () => clicked;
+    vm.runInContext(extractFunction(SRC, 'downloadBlob'), sb);
+    return sb;
+  }
+  // 无桥（真浏览器）：回退到 a.download，不弹失败提示
+  const sb1 = makeDownloadSandbox();
+  sb1.downloadBlob('abc', 'text/plain', 't.md');
+  check('downloadBlob：无桥时回退 a.download', sb1._clicked() && sb1._toasts.length === 0,
+    JSON.stringify(sb1._toasts));
+  // 桥在但调失败：报“导出失败”，不静默回退到 a.download
+  const sb2 = makeDownloadSandbox();
+  sb2.MdBridge = { exportFile() { throw new Error('bridge down'); } };
+  sb2.downloadBlob('abc', 'text/plain', 't.md');
+  check('downloadBlob：桥失败时 toast 导出失败且不触发 a.download',
+    !sb2._clicked() && sb2._toasts.includes('导出失败'), JSON.stringify(sb2._toasts));
+  // 桥正常：内容经 base64 交给 exportFile，不走 a.download、不弹提示
+  const sb3 = makeDownloadSandbox();
+  const calls = [];
+  sb3.MdBridge = { exportFile(name, b64) { calls.push([name, b64]); } };
+  sb3.downloadBlob('hi', 'text/plain', 't.md');
+  check('downloadBlob：桥正常时走 exportFile',
+    !sb3._clicked() && calls.length === 1 && calls[0][0] === 't.md'
+    && Buffer.from(calls[0][1], 'base64').toString('utf-8') === 'hi' && sb3._toasts.length === 0,
+    JSON.stringify(calls));
 }
 
 // ================= 汇总 =================
